@@ -9,6 +9,7 @@ import { AppService } from './app.service.js';
 import { StudentsModule } from './students/students.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
+import { TeachersModule } from './teachers/teachers.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -37,6 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     StudentsModule,
     AuthModule,
     UsersModule,
+    TeachersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
