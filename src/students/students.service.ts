@@ -1,36 +1,30 @@
+
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
 import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
+import { Student } from './entities/student.entity.js';
 
 @Injectable()
 export class StudentsService {
-  private students: {
-    id: number;
-    name: string;
-    age: number;
-    email: string;
-  }[] = [];
+  constructor(
+    @InjectRepository(Student)
+    private readonly studentRepository: Repository<Student>,
+  ) {}
 
-  private nextId = 1;
-
-  create(createStudentDto: CreateStudentDto) {
-    const student = {
-      id: this.nextId++,
-      ...createStudentDto,
-    };
-
-    this.students.push(student);
-    return student;
+  async create(createStudentDto: CreateStudentDto) {
+    const student = this.studentRepository.create(createStudentDto);
+    return await this.studentRepository.save(student);
   }
 
-  findAll() {
-    return this.students;
+  async findAll() {
+    return await this.studentRepository.find();
   }
 
-  findOne(id: number) {
-    const student = this.students.find(
-      (student) => student.id === id,
-    );
+  async findOne(id: number) {
+    const student = await this.studentRepository.findOneBy({ id });
 
     if (!student) {
       throw new NotFoundException('Student not found');
@@ -39,19 +33,22 @@ export class StudentsService {
     return student;
   }
 
-  update(id: number, updateStudentDto: UpdateStudentDto) {
-    const student = this.findOne(id);
+  async update(id: number, updateStudentDto: UpdateStudentDto) {
+    const student = await this.findOne(id);
+
     Object.assign(student, updateStudentDto);
-    return student;
+
+    return await this.studentRepository.save(student);
   }
 
-  remove(id: number) {
-    const student = this.findOne(id);
+  async remove(id: number) {
+    const student = await this.findOne(id);
 
-    this.students = this.students.filter(
-      (student) => student.id !== id,
-    );
+    await this.studentRepository.remove(student);
 
-    return student;
+    return {
+      message: 'Student deleted successfully',
+      student,
+    };
   }
 }
