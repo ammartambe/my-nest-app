@@ -7,8 +7,11 @@ import {
   Patch,
   Param,
   Delete,
+  ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { StudentsService } from './students.service.js';
 import { CreateStudentDto } from './dto/create-student.dto.js';
@@ -19,49 +22,62 @@ import { RolesGuard } from '../common/roles.guard.js';
 import { Roles } from '../common/roles.decorator.js';
 import { UserRole } from '../common/enums/user-role.enum.js';
 
+@ApiTags('Students')
+@ApiBearerAuth()
 @Controller('students')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class StudentsController {
-  constructor(private readonly studentsService: StudentsService) {}
+  constructor(
+    private readonly studentsService: StudentsService,
+  ) {}
 
-  // ADMIN ONLY: CREATE STUDENT
   @Post()
   @Roles(UserRole.ADMIN)
   create(@Body() createStudentDto: CreateStudentDto) {
     return this.studentsService.create(createStudentDto);
   }
 
-  // ADMIN AND STUDENT: VIEW ALL STUDENTS
   @Get()
- @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
   findAll() {
     return this.studentsService.findAll();
   }
 
-  // ADMIN AND STUDENT: VIEW ONE STUDENT
-  @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.STUDENT)
-  findOne(@Param('id') id: string) {
-    return this.studentsService.findOne(Number(id));
+  @Post(':studentId/courses/:courseId')
+  @Roles(UserRole.ADMIN)
+  enrollInCourse(
+    @Param('studentId', ParseIntPipe) studentId: number,
+    @Param('courseId', ParseIntPipe) courseId: number,
+  ) {
+    return this.studentsService.enrollInCourse(studentId, courseId);
   }
 
-  // ADMIN ONLY: UPDATE STUDENT
+  @Get(':studentId/courses')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  getStudentCourses(
+    @Param('studentId', ParseIntPipe) studentId: number,
+  ) {
+    return this.studentsService.getStudentCourses(studentId);
+  }
+
+  @Get(':id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.studentsService.findOne(id);
+  }
+
   @Patch(':id')
   @Roles(UserRole.ADMIN)
   update(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateStudentDto: UpdateStudentDto,
   ) {
-    return this.studentsService.update(
-      Number(id),
-      updateStudentDto,
-    );
+    return this.studentsService.update(id, updateStudentDto);
   }
 
-  // ADMIN ONLY: DELETE STUDENT
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.studentsService.remove(Number(id));
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.studentsService.remove(id);
   }
 }

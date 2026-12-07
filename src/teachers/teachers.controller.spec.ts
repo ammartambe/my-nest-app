@@ -13,6 +13,8 @@ describe('TeachersController', () => {
     findOne: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
+    assignCourse: vi.fn(),
+    getTeacherCourses: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -125,5 +127,38 @@ describe('TeachersController', () => {
     await expect(controller.remove(1)).resolves.toEqual(result);
 
     expect(mockTeachersService.remove).toHaveBeenCalledWith(1);
+  });
+
+  it('should assign a course to a teacher', async () => {
+    const result = {
+      message: 'Course assigned to teacher successfully',
+    };
+
+    mockTeachersService.assignCourse.mockResolvedValue(result);
+
+    await expect(
+      controller.assignCourse(2, 1),
+    ).resolves.toEqual(result);
+
+    expect(mockTeachersService.assignCourse).toHaveBeenCalledWith(2, 1);
+  });
+
+  it('should return courses assigned to a teacher', async () => {
+    const courses = [
+      {
+        id: 1,
+        title: 'Full Stack Development',
+        description: 'Learn frontend and backend development',
+        duration: 8,
+      },
+    ];
+
+    mockTeachersService.getTeacherCourses.mockResolvedValue(courses);
+
+    await expect(
+      controller.getTeacherCourses(2),
+    ).resolves.toEqual(courses);
+
+    expect(mockTeachersService.getTeacherCourses).toHaveBeenCalledWith(2);
   });
 });

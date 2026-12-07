@@ -10,6 +10,8 @@ import { Repository } from 'typeorm';
 
 import { Teacher } from './entities/teacher.entity.js';
 import { User } from '../users/user.entity.js';
+import { Course } from '../courses/entities/course.entity.js';
+
 import { CreateTeacherDto } from './dto/create-teacher.dto.js';
 import { UpdateTeacherDto } from './dto/update-teacher.dto.js';
 
@@ -21,6 +23,9 @@ export class TeachersService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    @InjectRepository(Course)
+    private readonly courseRepository: Repository<Course>,
   ) {}
 
   // CREATE TEACHER
@@ -125,5 +130,92 @@ export class TeachersService {
       message: 'Teacher deleted successfully',
       teacher,
     };
+  }
+
+  // ASSIGN COURSE TO TEACHER
+  async assignCourse(teacherId: number, courseId: number) {
+    const teacher = await this.teacherRepository.findOne({
+      where: { id: teacherId },
+      relations: { user: true, courses: true },
+      select: {
+        id: true,
+        department: true,
+        qualification: true,
+        experience: true,
+        user: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+        },
+        courses: {
+          id: true,
+          title: true,
+          description: true,
+          duration: true,
+        },
+      },
+    });
+
+    if (!teacher) {
+      throw new NotFoundException('Teacher not found');
+    }
+
+    const course = await this.courseRepository.findOneBy({
+      id: courseId,
+    });
+
+    if (!course) {
+      throw new NotFoundException('Course not found');
+    }
+
+    const alreadyAssigned = teacher.courses.some(
+      (existingCourse) => existingCourse.id === courseId,
+    );
+
+    if (alreadyAssigned) {
+      throw new ConflictException(
+        'Course is already assigned to this teacher',
+      );
+    }
+
+    teacher.courses.push(course);
+
+    await this.teacherRepository.save(teacher);
+
+    return {
+      message: 'Course assigned to teacher successfully',
+      teacher: {
+        id: teacher.id,
+        department: teacher.department,
+        qualification: teacher.qualification,
+        experience: teacher.experience,
+        user: teacher.user,
+      },
+      course,
+    };
+  }
+
+  // GET ALL COURSES OF A TEACHER
+  async getTeacherCourses(teacherId: number) {
+    const teacher = await this.teacherRepository.findOne({
+      where: { id: teacherId },
+      relations: { courses: true },
+      select: {
+        id: true,
+        courses: {
+          id: true,
+          title: true,
+          description: true,
+          duration: true,
+        },
+      },
+    });
+
+    if (!teacher) {
+      throw new NotFoundException('Teacher not found');
+    }
+
+    return teacher.courses;
   }
 }

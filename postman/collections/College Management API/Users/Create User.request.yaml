@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:3000/users
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Postman Test User\",\r
+
+    \  \"email\": \"postmantestuser@example.com\",\r
+
+    \  \"password\": \"Test@12345\",\r
+
+    \  \"role\": \"student\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0iv4}}"
+order: 3000

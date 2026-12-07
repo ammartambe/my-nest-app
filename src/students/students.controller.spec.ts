@@ -13,6 +13,8 @@ describe('StudentsController', () => {
     findOne: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
+    enrollInCourse: vi.fn(),
+    getStudentCourses: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -49,9 +51,13 @@ describe('StudentsController', () => {
 
     mockStudentsService.create.mockResolvedValue(student);
 
-    await expect(controller.create(createStudentDto)).resolves.toEqual(student);
+    await expect(
+      controller.create(createStudentDto),
+    ).resolves.toEqual(student);
 
-    expect(mockStudentsService.create).toHaveBeenCalledWith(createStudentDto);
+    expect(mockStudentsService.create).toHaveBeenCalledWith(
+      createStudentDto,
+    );
   });
 
   it('should return all students', async () => {
@@ -67,6 +73,8 @@ describe('StudentsController', () => {
     mockStudentsService.findAll.mockResolvedValue(students);
 
     await expect(controller.findAll()).resolves.toEqual(students);
+
+    expect(mockStudentsService.findAll).toHaveBeenCalled();
   });
 
   it('should return one student', async () => {
@@ -79,7 +87,7 @@ describe('StudentsController', () => {
 
     mockStudentsService.findOne.mockResolvedValue(student);
 
-    await expect(controller.findOne('1')).resolves.toEqual(student);
+    await expect(controller.findOne(1)).resolves.toEqual(student);
 
     expect(mockStudentsService.findOne).toHaveBeenCalledWith(1);
   });
@@ -99,7 +107,7 @@ describe('StudentsController', () => {
     mockStudentsService.update.mockResolvedValue(student);
 
     await expect(
-      controller.update('1', updateStudentDto),
+      controller.update(1, updateStudentDto),
     ).resolves.toEqual(student);
 
     expect(mockStudentsService.update).toHaveBeenCalledWith(
@@ -115,8 +123,48 @@ describe('StudentsController', () => {
 
     mockStudentsService.remove.mockResolvedValue(result);
 
-    await expect(controller.remove('1')).resolves.toEqual(result);
+    await expect(controller.remove(1)).resolves.toEqual(result);
 
     expect(mockStudentsService.remove).toHaveBeenCalledWith(1);
+  });
+
+  it('should enroll a student in a course', async () => {
+    const result = {
+      id: 1,
+      name: 'Ammar',
+      courses: [
+        {
+          id: 1,
+          title: 'Full Stack Development',
+        },
+      ],
+    };
+
+    mockStudentsService.enrollInCourse.mockResolvedValue(result);
+
+    await expect(
+      controller.enrollInCourse(1, 1),
+    ).resolves.toEqual(result);
+
+    expect(mockStudentsService.enrollInCourse).toHaveBeenCalledWith(1, 1);
+  });
+
+  it('should return courses assigned to a student', async () => {
+    const courses = [
+      {
+        id: 1,
+        title: 'Full Stack Development',
+        description: 'Learn frontend and backend development',
+        duration: 8,
+      },
+    ];
+
+    mockStudentsService.getStudentCourses.mockResolvedValue(courses);
+
+    await expect(
+      controller.getStudentCourses(1),
+    ).resolves.toEqual(courses);
+
+    expect(mockStudentsService.getStudentCourses).toHaveBeenCalledWith(1);
   });
 });

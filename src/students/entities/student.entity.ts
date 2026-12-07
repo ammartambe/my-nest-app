@@ -1,5 +1,13 @@
 
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToMany,
+  JoinTable,
+} from 'typeorm';
+
+import { Course } from '../../courses/entities/course.entity.js';
 
 @Entity('students')
 export class Student {
@@ -14,4 +22,8 @@ export class Student {
 
   @Column({ type: 'varchar', length: 150 })
   email!: string;
+
+  @ManyToMany(() => Course, (course) => course.students)
+  @JoinTable()
+  courses!: Course[];
 }

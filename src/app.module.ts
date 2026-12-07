@@ -6,10 +6,13 @@ import { createObserveModule } from '@nestjs/observe';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+
 import { StudentsModule } from './students/students.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
+import { CoursesModule } from './courses/courses.module.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -39,6 +42,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     UsersModule,
     TeachersModule,
+    CoursesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

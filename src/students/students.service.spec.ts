@@ -1,10 +1,14 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NotFoundException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 
 import { StudentsService } from './students.service.js';
 import { Student } from './entities/student.entity.js';
+import { Course } from '../courses/entities/course.entity.js';
 
 describe('StudentsService', () => {
   let service: StudentsService;
@@ -14,7 +18,12 @@ describe('StudentsService', () => {
     save: vi.fn(),
     find: vi.fn(),
     findOneBy: vi.fn(),
+    findOne: vi.fn(),
     remove: vi.fn(),
+  };
+
+  const mockCourseRepository = {
+    findOneBy: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -26,6 +35,10 @@ describe('StudentsService', () => {
         {
           provide: getRepositoryToken(Student),
           useValue: mockStudentRepository,
+        },
+        {
+          provide: getRepositoryToken(Course),
+          useValue: mockCourseRepository,
         },
       ],
     }).compile();
@@ -152,5 +165,121 @@ describe('StudentsService', () => {
       message: 'Student deleted successfully',
       student,
     });
+  });
+
+  // Student-Course relationship tests
+
+  it('should enroll a student in a course', async () => {
+    const course = {
+      id: 1,
+      title: 'Full Stack Development',
+      description: 'Learn frontend and backend development',
+      duration: 8,
+    };
+
+    const student = {
+      id: 1,
+      name: 'Ammar',
+      age: 21,
+      email: 'ammar@example.com',
+      courses: [],
+    };
+
+    mockStudentRepository.findOne.mockResolvedValue(student);
+    mockCourseRepository.findOneBy.mockResolvedValue(course);
+    mockStudentRepository.save.mockResolvedValue(student);
+
+    const result = await service.enrollInCourse(1, 1);
+
+    expect(mockStudentRepository.findOne).toHaveBeenCalledWith({
+      where: { id: 1 },
+      relations: { courses: true },
+    });
+
+    expect(mockCourseRepository.findOneBy).toHaveBeenCalledWith({
+      id: 1,
+    });
+
+    expect(student.courses).toContain(course);
+    expect(mockStudentRepository.save).toHaveBeenCalledWith(student);
+    expect(result).toEqual(student);
+  });
+
+  it('should throw NotFoundException if student does not exist during enrollment', async () => {
+    mockStudentRepository.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.enrollInCourse(999, 1),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockCourseRepository.findOneBy).not.toHaveBeenCalled();
+  });
+
+  it('should throw NotFoundException if course does not exist', async () => {
+    mockStudentRepository.findOne.mockResolvedValue({
+      id: 1,
+      courses: [],
+    });
+
+    mockCourseRepository.findOneBy.mockResolvedValue(null);
+
+    await expect(
+      service.enrollInCourse(1, 999),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockStudentRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should prevent enrolling a student in the same course twice', async () => {
+    const course = {
+      id: 1,
+      title: 'Full Stack Development',
+    };
+
+    mockStudentRepository.findOne.mockResolvedValue({
+      id: 1,
+      courses: [course],
+    });
+
+    mockCourseRepository.findOneBy.mockResolvedValue(course);
+
+    await expect(
+      service.enrollInCourse(1, 1),
+    ).rejects.toThrow(ConflictException);
+
+    expect(mockStudentRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should return all courses assigned to a student', async () => {
+    const courses = [
+      {
+        id: 1,
+        title: 'Full Stack Development',
+        description: 'Learn frontend and backend development',
+        duration: 8,
+      },
+    ];
+
+    mockStudentRepository.findOne.mockResolvedValue({
+      id: 1,
+      courses,
+    });
+
+    const result = await service.getStudentCourses(1);
+
+    expect(mockStudentRepository.findOne).toHaveBeenCalledWith({
+      where: { id: 1 },
+      relations: { courses: true },
+    });
+
+    expect(result).toEqual(courses);
+  });
+
+  it('should throw NotFoundException if student does not exist when getting courses', async () => {
+    mockStudentRepository.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.getStudentCourses(999),
+    ).rejects.toThrow(NotFoundException);
   });
 });
