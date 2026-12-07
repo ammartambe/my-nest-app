@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Like } from 'typeorm';
 
 import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
@@ -29,9 +29,34 @@ export class StudentsService {
     return await this.studentRepository.save(student);
   }
 
-  // GET ALL STUDENTS
-  async findAll() {
-    return await this.studentRepository.find();
+  // GET STUDENTS WITH SEARCH AND PAGINATION
+  async findAll(search = '', page = 1, limit = 10) {
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+
+    const searchTerm = search.trim();
+
+    const where = searchTerm
+      ? [
+          { name: Like(`%${searchTerm}%`) },
+          { email: Like(`%${searchTerm}%`) },
+        ]
+      : {};
+
+    const [students, total] = await this.studentRepository.findAndCount({
+      where,
+      order: { id: 'ASC' },
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
+    });
+
+    return {
+      data: students,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(total / safeLimit),
+    };
   }
 
   // GET ONE STUDENT

@@ -29,13 +29,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
     TypeOrmModule.forRoot({
       type: 'mysql',
-      host: 'localhost',
-      port: 3306,
-      username: 'root',
-      password: '',
-      database: 'college_management',
+      host: process.env.DB_HOST ?? 'localhost',
+      port: Number(process.env.DB_PORT ?? 3306),
+      username: process.env.DB_USERNAME ?? 'root',
+      password: process.env.DB_PASSWORD ?? '',
+      database: process.env.DB_DATABASE ?? 'college_management',
       autoLoadEntities: true,
-      synchronize: true,
+      synchronize: false,
     }),
 
     StudentsModule,
@@ -48,4 +48,3 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   providers: [AppService],
 })
 export class AppModule {}
-

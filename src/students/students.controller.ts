@@ -9,6 +9,7 @@ import {
   Delete,
   ParseIntPipe,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -31,18 +32,29 @@ export class StudentsController {
     private readonly studentsService: StudentsService,
   ) {}
 
+  // CREATE STUDENT
   @Post()
   @Roles(UserRole.ADMIN)
   create(@Body() createStudentDto: CreateStudentDto) {
     return this.studentsService.create(createStudentDto);
   }
 
+  // GET STUDENTS WITH SEARCH AND PAGINATION
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findAll() {
-    return this.studentsService.findAll();
+  findAll(
+    @Query('search') search = '',
+    @Query('page') page = '1',
+    @Query('limit') limit = '10',
+  ) {
+    return this.studentsService.findAll(
+      search,
+      Number(page),
+      Number(limit),
+    );
   }
 
+  // ENROLL STUDENT IN COURSE
   @Post(':studentId/courses/:courseId')
   @Roles(UserRole.ADMIN)
   enrollInCourse(
@@ -52,6 +64,7 @@ export class StudentsController {
     return this.studentsService.enrollInCourse(studentId, courseId);
   }
 
+  // GET ALL COURSES OF A STUDENT
   @Get(':studentId/courses')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   getStudentCourses(
@@ -60,12 +73,14 @@ export class StudentsController {
     return this.studentsService.getStudentCourses(studentId);
   }
 
+  // GET ONE STUDENT
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.studentsService.findOne(id);
   }
 
+  // UPDATE STUDENT
   @Patch(':id')
   @Roles(UserRole.ADMIN)
   update(
@@ -75,6 +90,7 @@ export class StudentsController {
     return this.studentsService.update(id, updateStudentDto);
   }
 
+  // DELETE STUDENT
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   remove(@Param('id', ParseIntPipe) id: number) {

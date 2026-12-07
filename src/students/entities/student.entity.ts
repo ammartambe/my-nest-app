@@ -23,6 +23,9 @@ export class Student {
   @Column({ type: 'varchar', length: 150 })
   email!: string;
 
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phone?: string | null;
+
   @ManyToMany(() => Course, (course) => course.students)
   @JoinTable()
   courses!: Course[];

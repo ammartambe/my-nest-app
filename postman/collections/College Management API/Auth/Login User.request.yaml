@@ -5,13 +5,11 @@ body:
   type: json
   content: "{\r
 
-    \  \"email\": \"authtest@example.com\",\r
+    \    \"email\": \"testuser@example.com\",\r
 
-    \  \"password\": \"AuthTest@153\"\r
+    \    \"password\": \"College@2026New\"\r
 
     }"
 auth:
-  type: bearer
-  credentials:
-    token: "{{json_web_token_1a6f}}"
+  type: noauth
 order: 2000

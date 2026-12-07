@@ -1,0 +1,12 @@
+$kind: http-request
+url: http://localhost:3000/students?search=Ammar&page=1&limit=5
+method: GET
+queryParams:
+  search: Ammar
+  page: "1"
+  limit: "5"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0iv4}}"
+order: 6000
