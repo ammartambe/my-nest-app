@@ -2,18 +2,19 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { createObserveModule } from '@nestjs/observe';
-
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { readFileSync } from 'node:fs';
 
 import { StudentsModule } from './students/students.module.js';
-import { AuthModule } from './auth/auth.module.js';
-import { UsersModule } from './users/users.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { CoursesModule } from './courses/courses.module.js';
+import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
-export const { ObserveModule, ObserveInstrument } = createObserveModule();
+const sslCa = process.env.DB_SSL_CA_BASE64
+  ? Buffer.from(process.env.DB_SSL_CA_BASE64, 'base64')
+  : process.env.DB_SSL_CA_PATH
+    ? readFileSync(process.env.DB_SSL_CA_PATH)
+    : undefined;
 
 @Module({
   imports: [
@@ -21,30 +22,32 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       isGlobal: true,
     }),
 
-    ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
-      serviceId: 'my-nest-app',
-    }),
-
     TypeOrmModule.forRoot({
       type: 'mysql',
-      host: process.env.DB_HOST ?? 'localhost',
-      port: Number(process.env.DB_PORT ?? 3306),
-      username: process.env.DB_USERNAME ?? 'root',
-      password: process.env.DB_PASSWORD ?? '',
-      database: process.env.DB_DATABASE ?? 'college_management',
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT || 3306),
+      username: process.env.DB_USERNAME,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_DATABASE,
+
+      ssl: process.env.DB_SSL === 'true'
+        ? {
+            ca: sslCa,
+            rejectUnauthorized: true,
+          }
+        : undefined,
+
       autoLoadEntities: true,
       synchronize: false,
+      retryAttempts: 5,
+      retryDelay: 3000,
     }),
 
     StudentsModule,
-    AuthModule,
-    UsersModule,
     TeachersModule,
     CoursesModule,
+    UsersModule,
+    AuthModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
